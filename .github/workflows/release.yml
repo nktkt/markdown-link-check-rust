@@ -9,12 +9,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v6
+    - name: Rust version
+      run: |
+        rustc --version
+        cargo --version
+    - run: cargo test
+    - run: cargo build --release
     - uses: actions/setup-node@v6
       with:
         node-version: '18.x'
         registry-url: 'https://registry.npmjs.org'
-    - run: npm install
-    - run: npm publish
+    - run: npm publish --ignore-scripts
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
   docker-build-and-publish:

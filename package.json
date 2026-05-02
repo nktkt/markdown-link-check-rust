@@ -1,18 +1,19 @@
 {
-  "name": "markdown-link-check",
-  "version": "3.14.2",
+  "name": "markdown-link-check-rust",
+  "version": "0.1.0",
   "description": "checks the all of the hyperlinks in a markdown text to determine if they are alive or dead",
   "bin": {
     "markdown-link-check": "markdown-link-check"
   },
-  "main": "index.js",
   "scripts": {
-    "pretest": "eslint .",
-    "test": "mocha -R spec --exit"
+    "install": "cargo build --release",
+    "build": "cargo build --release",
+    "lint": "cargo clippy --all-targets --all-features -- -D warnings",
+    "test": "cargo test"
   },
   "repository": {
     "type": "git",
-    "url": "git://github.com/tcort/markdown-link-check.git"
+    "url": "git://github.com/nktkt/markdown-link-check-rust.git"
   },
   "keywords": [
     "markdown",
@@ -26,29 +27,13 @@
   "author": "Thomas Cort <linuxgeek@gmail.com>",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/tcort/markdown-link-check/issues"
+    "url": "https://github.com/nktkt/markdown-link-check-rust/issues"
   },
-  "homepage": "https://github.com/tcort/markdown-link-check#readme",
+  "homepage": "https://github.com/nktkt/markdown-link-check-rust#readme",
   "files": [
-    "markdown-link-check"
-  ],
-  "dependencies": {
-    "async": "^3.2.6",
-    "chalk": "^5.6.2",
-    "commander": "^14.0.2",
-    "link-check": "^5.5.1",
-    "markdown-link-extractor": "^4.0.3",
-    "needle": "^3.3.1",
-    "progress": "^2.0.3",
-    "proxy-agent": "^8.0.0",
-    "xmlbuilder2": "^4.0.0"
-  },
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.0.3",
-    "expect.js": "^0.3.1",
-    "express": "^5.1.0",
-    "globals": "^17.3.0",
-    "mocha": "^11.7.5"
-  }
+    "markdown-link-check",
+    "Cargo.toml",
+    "Cargo.lock",
+    "src"
+  ]
 }

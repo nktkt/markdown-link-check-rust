@@ -1,7 +1,7 @@
 - id: markdown-link-check
   name: Markdown Link Check
-  description: Extracts links from markdown texts and checks they're all alive (i.e. return status 200 OK).
+  description: Extracts links from Markdown text and checks whether they are alive.
   entry: markdown-link-check
-  language: node
+  language: rust
   types: [markdown]
   stages: [pre-commit, pre-push, manual]

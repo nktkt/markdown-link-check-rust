@@ -1,297 +1,130 @@
-[![Releases](https://img.shields.io/github/v/tag/tcort/markdown-link-check.svg?sort=semver)](https://github.com/tcort/markdown-link-check/releases)
-[![Stars](https://img.shields.io/github/stars/tcort/markdown-link-check)](https://github.com/tcort/markdown-link-check/stargazers)
-[![Forks](https://img.shields.io/github/forks/tcort/markdown-link-check)](https://github.com/tcort/markdown-link-check/network/members)
-[![Test library workflow status](https://github.com/tcort/markdown-link-check/actions/workflows/ci.yml/badge.svg)](https://github.com/tcort/markdown-link-check/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/tcort/markdown-link-check)](https://github.com/tcort/markdown-link-check/blob/master/LICENSE.md)
+# markdown-link-check-rust
 
-# markdown-link-check
+A Rust command line tool and library for checking links in Markdown files.
 
-Extracts links from markdown texts and checks whether each link is
-alive (`200 OK`) or dead. `mailto:` links are also validated.
+It extracts Markdown links, image links, and selected HTML links, then reports
+whether each target is alive, dead, ignored, or errored. It supports HTTP(S),
+local `file://` links, relative file links, `mailto:` links, and in-page heading
+anchors.
 
-## Installation
+## Features
 
-To add the module to your project, run:
+- Markdown, image, and HTML anchor link extraction
+- GitHub-style heading anchor checks
+- Local file and remote HTTP(S) checks
+- `mailto:` validation
+- Ignore and replacement patterns from JSON config
+- `{{BASEURL}}` and `{{env.NAME}}` replacement support
+- URL-specific HTTP headers
+- HTTP 429 retry support
+- Custom alive status codes
+- Default and JUnit XML reporters
+- Recursive directory scanning
+- stdin, local file, directory, and remote URL inputs
 
-```shell
-npm install --save-dev markdown-link-check
+## Install
+
+Install from a local checkout:
+
+```sh
+cargo install --path .
 ```
 
-To install the command line tool globally, run:
+Build a release binary:
 
-```shell
-npm install -g markdown-link-check
+```sh
+cargo build --release
 ```
 
----
+The binary will be available at:
 
-## Run using Docker
-
-Docker images are built with each release. Use the `stable` tag for the current stable release.
-
-Add current directory with your `README.md` file as read only volume to `docker run`:
-
-```shell
-docker run -v .:/tmp:ro --rm -i ghcr.io/tcort/markdown-link-check:stable /tmp/README.md
+```sh
+target/release/markdown-link-check
 ```
 
-Alternatively, if you wish to target a specific release, images are tagged with semantic versions (i.e. `3`, `3.8`, `3.8.3`)
+The npm package is a source package for the Rust implementation. Installing it
+requires a Rust toolchain and builds the release binary during `npm install`.
 
-## Run in a GitHub action
+## Usage
 
-Please head on to [github-action-markdown-link-check](https://github.com/tcort/github-action-markdown-link-check).
+Check one Markdown file:
 
-## Run as a pre-commit hook
-
-To run as a [pre-commit hook](https://pre-commit.com):
-
-```
-- repo: https://github.com/tcort/markdown-link-check
-  rev: ...
-  hooks:
-    - id: markdown-link-check
-      args: [-q]
-```
-
-## Run in a GitLab pipeline
-
-```yaml
-linkchecker:
-  stage: test
-  image:
-    name: ghcr.io/tcort/markdown-link-check:3.11.2
-    entrypoint: ["/bin/sh", "-c"]
-  script:
-    - markdown-link-check ./docs
-  rules:
-    - changes:
-      - "**/*.md"
-```
-
-## Run in other tools
-
-- [Mega-Linter](https://megalinter.io/latest/): Linters aggregator [including markdown-link-check](https://megalinter.io/latest/descriptors/markdown_markdown_link_check/)
-
-## API
-
-### markdownLinkCheck(markdown, [opts,] callback)
-
-Given a string containing `markdown` formatted text and a `callback`,
-extract all of the links and check if they're alive or dead. Call the
-`callback` with `(err, results)`
-
-Parameters:
-
-* `markdown` string containing markdown formatted text.
-* `opts` optional options object containing any of the following optional fields:
-  * `showProgressBar` enable an ASCII progress bar.
-  * `timeout` timeout in [ms](https://www.npmjs.com/package/ms) format. (e.g. `"2000ms"`, `20s`, `1m`). Default `10s`.
-  * `httpHeaders` to apply URL specific headers, see example below.
-  * `ignorePatterns` an array of objects holding regular expressions which a link is checked against and skipped for checking in case of a match. Example: `[{ pattern: /foo/ }]`
-  * `replacementPatterns` an array of objects holding regular expressions which are replaced in a link with their corresponding replacement string. This behavior allows (for example) to adapt to certain platform conventions hosting the Markdown. The special replacement `{{BASEURL}}` can be used to dynamically link to the base folder (used from `projectBaseUrl`) (for example that `/` points to the root of your local repository). Example: `[{ pattern: /^.attachments/, replacement: "file://some/conventional/folder/.attachments" }, { pattern: ^/, replacement: "{{BASEURL}}/"}]`. You can add `"global": true` to use a global regular expression to replace all instances.
-  * `projectBaseUrl` the URL to use for `{{BASEURL}}` replacement
-  * `ignoreDisable` if this is `true` then disable comments are ignored.
-  * `retryOn429` if this is `true` then retry request when response is an HTTP code 429 after the duration indicated by `retry-after` header.
-  * `retryCount` the number of retries to be made on a 429 response. Default `2`.
-  * `fallbackRetryDelay` the delay in [ms](https://www.npmjs.com/package/ms) format. (e.g. `"2000ms"`, `20s`, `1m`) for retries on a 429 response when no `retry-after` header is returned or when it has an invalid value. Default is `60s`.
-  * `aliveStatusCodes` a list of HTTP codes to consider as alive.
-    Example: `[200,206]`
-  * `reporters` an array of reporter functions to use for outputting results. If not specified, default output will be generated (useful when using the API programmatically). Available built-in reporters can be imported from the command-line tool.
-* `callback` function which accepts `(err, results)`.
-  * `err` an Error object when the operation cannot be completed, otherwise `null`.
-  * `results` an array of objects with the following properties:
-    * `link` the `link` provided as input
-    * `status` a string set to either `alive`, `ignored` or `dead`.
-    * `statusCode` the HTTP status code. Set to `0` if no HTTP status code was returned (e.g. when the server is down).
-    * `err` any connection error that occurred, otherwise `null`.
-
-#### Disable comments
-
-You can write html comments to disable markdown-link-check for parts of the text.
-
-`<!-- markdown-link-check-disable -->` disables markdown link check.
-`<!-- markdown-link-check-enable -->` reenables markdown link check.
-`<!-- markdown-link-check-disable-next-line -->` disables markdown link check for the next line.
-`<!-- markdown-link-check-disable-line -->` disables markdown link check for this line.
-
-## Examples
-
-### Module
-
-**Basic usage:**
-
-```js
-'use strict';
-
-var markdownLinkCheck = require('markdown-link-check');
-
-markdownLinkCheck('[example](http://example.com)', function (err, results) {
-    if (err) {
-        console.error('Error', err);
-        return;
-    }
-    results.forEach(function (result) {
-        console.log('%s is %s', result.link, result.status);
-    });
-});
-```
-
-**With options, for example using URL specific headers:**
-
-```js
-'use strict';
-
-var markdownLinkCheck = require('markdown-link-check');
-
-markdownLinkCheck('[example](http://example.com)', { httpHeaders: [{ urls: ['http://example.com'], headers: { 'Authorization': 'Basic Zm9vOmJhcg==' }}] }, function (err, results) {
-    if (err) {
-        console.error('Error', err);
-        return;
-    }
-    results.forEach(function (result) {
-        console.log('%s is %s', result.link, result.status);
-    });
-});
-```
-
-### Command Line Tool
-
-The command line tool optionally takes 1 argument, the file name or http/https URL.
-If not supplied, the tool reads from standard input.
-
-#### Check links from a markdown file hosted on the web
-
-```shell
-markdown-link-check https://github.com/tcort/markdown-link-check/blob/master/README.md
-```
-
-#### Check links from a local markdown file
-
-```shell
-markdown-link-check ./README.md
-```
-
-#### Check links from a local markdown folder (recursive)
-
-This checks all files in folder `./docs` with file extension `*.md`:
-
-```shell
-markdown-link-check ./docs
-```
-
-The files can also be searched for and filtered manually:
-
-```shell
-find . -name \*.md -print0 | xargs -0 -n1 markdown-link-check
-```
-
-#### Usage
-
-```shell
-Usage: markdown-link-check [options] [filenamesOrDirectorynamesOrUrls...]
-
-Options:
-  -V, --version           output the version number
-  -p, --progress          show progress bar
-  -c, --config [config]   apply a config file (JSON), holding e.g. url specific header configuration
-  -q, --quiet             displays errors only
-  -v, --verbose           displays detailed error information
-  -i, --ignore <paths>    ignore input paths including an ignore path
-  -a, --alive <code>      comma separated list of HTTP codes to be considered as alive
-  -r, --retry             retry after the duration indicated in 'retry-after' header when HTTP code is 429
-  --reporters <names>     specify reporters to use
-  --projectBaseUrl <url>  the URL to use for {{BASEURL}} replacement
-  --junit-output <file>   output file for JUnit XML report (only used with junit reporter)
-  -h, --help              display help for command
-```
-
-##### Reporters
-
-`markdown-link-check` supports multiple output reporters to format the results of link checking:
-
-###### Default Reporter
-
-The default reporter outputs results to the console with colored status indicators:
-
-```shell
+```sh
 markdown-link-check README.md
 ```
 
-Output format:
+Check a directory recursively:
+
+```sh
+markdown-link-check docs
+```
+
+Read Markdown from stdin:
+
+```sh
+cat README.md | markdown-link-check
+```
+
+Check a remote Markdown file:
+
+```sh
+markdown-link-check https://raw.githubusercontent.com/nktkt/markdown-link-check-rust/main/README.md
+```
+
+Show detailed status output:
+
+```sh
+markdown-link-check --verbose README.md
+```
+
+Only print failures:
+
+```sh
+markdown-link-check --quiet README.md
+```
+
+Generate a JUnit report:
+
+```sh
+markdown-link-check --reporters junit --junit-output link-check.xml README.md
+```
+
+## CLI Options
 
 ```text
-  ✓ https://example.com/valid-link
-  ✖ https://example.com/broken-link
-  / https://example.com/ignored-link
+Usage: markdown-link-check [OPTIONS] [filenamesOrDirectorynamesOrUrls]...
 
-  3 links checked.
-
-  ERROR: 1 dead links found!
+Options:
+  -p, --progress
+  -c, --config <CONFIG>
+  -q, --quiet
+  -v, --verbose
+  -i, --ignore <IGNORE>
+  -a, --alive <ALIVE>
+  -r, --retry
+      --reporters <REPORTERS>
+      --projectBaseUrl <PROJECT_BASE_URL>
+      --junit-output <JUNIT_OUTPUT>
+  -h, --help
+  -V, --version
 ```
 
-###### JUnit Reporter
+## Configuration
 
-The JUnit reporter generates XML output compatible with JUnit test result format, useful for CI/CD integration:
-
-```shell
-markdown-link-check --reporters junit README.md
-```
-
-To specify a custom output file:
-
-```shell
-markdown-link-check --reporters junit --junit-output results.xml README.md
-```
-
-If no output file is specified, the results are written to `junit-results.xml` by default.
-
-###### Multiple Reporters
-
-You can use multiple reporters simultaneously by specifying them in a comma-separated list:
-
-```shell
-markdown-link-check --reporters default,junit README.md
-```
-
-This will output to both the console (default reporter) and generate a JUnit XML file.
-
-##### Config file format
-
-`config.json`:
-
-* `ignorePatterns`: An array of objects holding regular expressions which a link is checked against and skipped for checking in case of a match.
-* `replacementPatterns`: An array of objects holding regular expressions which are replaced in a link with their corresponding replacement string. This behavior allows (for example) to adapt to certain platform conventions hosting the Markdown. The special replacement `{{BASEURL}}` can be used to dynamically link to the current working directory (for example that `/` points to the root of your current working directory). This parameter supports named regex groups the same way as `string.replace` [method](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#specifying_a_string_as_the_replacement) in node.
-* `httpHeaders`: The headers are only applied to links where the link **starts with** one of the supplied URLs in the `urls` section.
-* `timeout` timeout in [ms](https://www.npmjs.com/package/ms) format. (e.g. `"2000ms"`, `20s`, `1m`). Default `10s`.
-* `retryOn429` if this is `true` then retry request when response is an HTTP code 429 after the duration indicated by `retry-after` header.
-* `retryCount` the number of retries to be made on a 429 response. Default `2`.
-* `fallbackRetryDelay` the delay in [ms](https://www.npmjs.com/package/ms) format. (e.g. `"2000ms"`, `20s`, `1m`) for retries on a 429 response when no `retry-after` header is returned or when it has an invalid value. Default is `60s`.
-* `aliveStatusCodes` a list of HTTP codes to consider as alive.
-* `projectBaseUrl` the URL to use for `{{BASEURL}}` replacement
-
-**Example:**
+Pass a JSON config file with `--config`.
 
 ```json
 {
-  "projectBaseUrl":"${workspaceFolder}",
+  "projectBaseUrl": "file:///path/to/project",
   "ignorePatterns": [
     {
-      "pattern": "^http://example.net"
+      "pattern": "^https://example.invalid"
     }
   ],
   "replacementPatterns": [
     {
-      "pattern": "^.attachments",
-      "replacement": "file://some/conventional/folder/.attachments"
-    },
-    {
       "pattern": "^/",
       "replacement": "{{BASEURL}}/"
-    },
-    {
-      "pattern": "%20",
-      "replacement": "-",
-      "global": true
     },
     {
       "pattern": "images/(?<filename>.*)",
@@ -302,8 +135,7 @@ This will output to both the console (default reporter) and generate a JUnit XML
     {
       "urls": ["https://example.com"],
       "headers": {
-        "Authorization": "Basic Zm9vOmJhcg==",
-        "Foo": "Bar"
+        "Authorization": "Basic Zm9vOmJhcg=="
       }
     }
   ],
@@ -315,12 +147,89 @@ This will output to both the console (default reporter) and generate a JUnit XML
 }
 ```
 
-## Testing
+Supported config fields:
 
-```shell
+- `baseUrl`: base URL for relative links
+- `projectBaseUrl`: URL used for `{{BASEURL}}` replacement
+- `ignorePatterns`: regular expressions for links to skip
+- `replacementPatterns`: regular expression replacements before checking links
+- `httpHeaders`: headers applied when a checked link starts with a configured URL
+- `timeout`: request timeout, such as `2000ms`, `20s`, or `1m`
+- `ignoreDisable`: ignore inline disable comments when `true`
+- `retryOn429`: retry HTTP 429 responses when `true`
+- `retryCount`: number of 429 retries
+- `fallbackRetryDelay`: retry delay when `Retry-After` is missing or invalid
+- `aliveStatusCodes`: HTTP status codes treated as alive
+
+## Disable Comments
+
+Use HTML comments to skip links in part of a Markdown file:
+
+```md
+<!-- markdown-link-check-disable -->
+[ignored](https://example.invalid)
+<!-- markdown-link-check-enable -->
+
+<!-- markdown-link-check-disable-next-line -->
+[ignored](https://example.invalid)
+
+[ignored](https://example.invalid) <!-- markdown-link-check-disable-line -->
+```
+
+## Library Usage
+
+```rust
+use markdown_link_check::{check_markdown, CheckOptions};
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let results = check_markdown(
+        "[Rust](https://www.rust-lang.org)",
+        CheckOptions::default(),
+    )
+    .await?;
+
+    for result in results {
+        println!("{} is {}", result.link, result.status.as_str());
+    }
+
+    Ok(())
+}
+```
+
+## Development
+
+Run the full local verification suite:
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test
+cargo test --release
+cargo build --release
+```
+
+The npm compatibility scripts call the Rust toolchain:
+
+```sh
+npm run build
 npm test
+```
+
+## Docker
+
+Build the container image:
+
+```sh
+docker build -t markdown-link-check-rust .
+```
+
+Run it against the current directory:
+
+```sh
+docker run --rm -v "$PWD:/work:ro" markdown-link-check-rust /work/README.md
 ```
 
 ## License
 
-See [LICENSE.md](https://github.com/tcort/markdown-link-check/blob/master/LICENSE.md)
+ISC. See [LICENSE.md](LICENSE.md).
